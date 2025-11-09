@@ -12,7 +12,7 @@ Table of contents:
 ## Building
 To build the docs, you can use the following task:
 ```shell
-poetry run task docs
+uv run task docs
 ```
 
 The output will be in the [`/docs/build`](.) directory.
