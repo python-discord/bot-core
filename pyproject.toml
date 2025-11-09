@@ -1,67 +1,68 @@
-[tool.poetry]
+[project]
 name = "pydis_core"
-version = "11.11.0"
+version = "12.0.0"
 description = "PyDis core provides core functionality and utility to the bots of the Python Discord community."
-authors = ["Python Discord <info@pythondiscord.com>"]
+readme = "README.md"
+authors = [
+    { name = "Python Discord", email = "info@pythondiscord.com" }
+]
 license = "MIT"
+license-files = ["LICENSE"]
 classifiers=[
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
 ]
-packages = [
-    { include = "pydis_core" },
-]
-include = ["LICENSE"]
-exclude = ["tests", "tests.*"]
-readme = "README.md"
-homepage = "https://pythondiscord.com/"
-documentation = "https://bot-core.pythondiscord.com/"
-repository = "https://github.com/python-discord/bot-core"
 keywords = ["bot", "discord", "discord.py"]
+requires-python = ">=3.12"
+import-names = ["pydis_core"]
 
-[tool.poetry.dependencies]
-python = "^3.12"
+dependencies = [
+    "discord.py[speed]~=2.7",
+    "pydantic~=2.12",
+    "statsd~=4.0",
+    "aiodns>=3.1,<5.0",
+    "python-dateutil>=2.9.0.post0,<5.0",
+]
 
-"discord.py" = { version = "~=2.7", extras = ["speed"] }
-async-rediscache = { version = "1.0.0rc2", optional = true }
-fakeredis = { version = "~=2.0", extras = ["lua"], optional = true }
-davey = { version = "~=0.1", optional = true }
-pydantic = "~=2.12"
-statsd  = "~=4.0"
-aiodns = ">=3.1,<5.0"
-python-dateutil = ">=2.9.0.post0,<5.0"
+[project.optional-dependencies]
+async-rediscache = ["async-rediscache~=1.0.0rc2"]
+fakeredis = ["fakeredis[lua]~=2.0"]
+voice = ["davey~=0.1"]
+all = [
+    "async-rediscache~=1.0.0rc2",
+    "fakeredis[lua]~=2.0",
+    "davey~=0.1",
+]
 
-[tool.poetry.extras]
-async-rediscache = ["async-rediscache"]
-fakeredis = ["fakeredis"]
-voice = ["davey"]
-all = ["async-rediscache", "fakeredis", "davey"]
+[dependency-groups]
+dev = [
+    "taskipy==1.14.1",
+    "python-dotenv==1.2.4",
+]
 
-[tool.poetry.group.dev.dependencies]
-taskipy = "1.14.1"
-python-dotenv = "1.2.4"
+test = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pytest-xdist==3.9.0",
+]
 
-[tool.poetry.group.test.dependencies]
-pytest = "9.2.0"
-pytest-cov = "7.1.0"
-pytest-xdist = "3.9.0"
+lint = [
+    "ruff==0.17.7",
+    "pre-commit==4.7.0",
+]
 
-[tool.poetry.group.lint.dependencies]
-ruff = "0.17.7"
-pre-commit = "4.7.0"
-
-[tool.poetry.group.doc.dependencies]
-Sphinx = "9.1.0"
-gitpython = "3.2.1"
-sphinx-autodoc-typehints = "3.17.12"
-furo = "2025.12.19"
-six = "1.17.0"
-releases = "2.1.1"
-docstring-parser = "0.18.0"
-tomli = "2.5.0"
+doc = [
+    "Sphinx==9.1.0",
+    "gitpython==3.2.1",
+    "sphinx-autodoc-typehints==3.17.12",
+    "furo==2025.12.19",
+    "six==1.17.0",
+    "releases==2.1.1",
+    "docstring-parser==0.18.0",
+    "tomli==2.5.0",
+]
 
 [tool.taskipy.tasks]
 lint = "pre-commit run --all-files"
@@ -70,9 +71,20 @@ docs = "sphinx-build -nW -j auto -b html docs docs/build"
 test = "pytest -n 8 --ff"
 retest = "pytest -n 8 --lf"
 
+[project.urls]
+Homepage = "https://bot-core.pythondiscord.com/"
+Documentation = "https://bot-core.pythondiscord.com/"
+Repository = "https://github.com/python-discord/bot-core"
+Changelog = "https://bot-core.pythondiscord.com/main/changelog.html"
+Support = "https://discord.gg/python"
+
 [build-system]
-requires = ["poetry-core>=1.2.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.9.7,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+source-exclude = ["tests", "tests.*"]
+module-root = ""
 
 [tool.coverage.run]
 branch = true
