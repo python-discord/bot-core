@@ -4,6 +4,12 @@
 Changelog
 =========
 
+.. XXX: CHANGE DATE BEFORE RELEASE
+
+- :release:`12.0.0 <17th December 2026>`
+- :support:`309` Migrate build system from Poetry to uv
+
+
 - :release:`11.11.0 <25th September 2026>`
 - :feature:`-` Install discord.py with its ``speed`` extra, so it parses gateway events with orjson.
 
