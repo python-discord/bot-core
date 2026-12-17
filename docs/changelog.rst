@@ -4,9 +4,7 @@
 Changelog
 =========
 
-.. XXX: CHANGE DATE BEFORE RELEASE
-
-- :release:`12.0.0 <17th December 2026>`
+- :release:`12.0.1 <17th December 2026>`
 - :feature:`310` Provide a pre-built :obj:`pydis_core.exts.source.SourceCode` cog for providing links to command implementations.
 - :support:`309` Migrate build system from Poetry to uv
 
