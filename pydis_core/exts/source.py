@@ -18,10 +18,15 @@ GITHUB_AVATAR = "https://avatars1.githubusercontent.com/u/9919"
 BOT_CORE_REPO = "https://github.com/python-discord/bot-core"
 
 class _TagIdentifierStub(NamedTuple):
-    """A minmally functioning stub representing a tag identifier."""
+    """A minimally functioning stub representing a tag identifier."""
 
     group: str | None
     name: str
+
+    def __str__(self) -> str:
+        if self.group:
+            return f"{self.group} {self.name}"
+        return self.name
 
     @classmethod
     def from_string(cls, string: str) -> "_TagIdentifierStub":
@@ -41,7 +46,6 @@ class _SourceType(enum.StrEnum):
     cog = enum.auto()
     core_cog = enum.auto()
     tag = enum.auto()
-    extension_not_loaded = enum.auto()
 
 
 class SourceCode(commands.Cog, description="Displays information about the bot's source code."):
@@ -74,19 +78,20 @@ class SourceCode(commands.Cog, description="Displays information about the bot's
             await ctx.send(embed=embed)
             return
 
-        obj, source_type = await self._get_source_object(ctx, source_item)
-        embed = await self._build_embed(obj, source_type)
+        obj, source_type = self._get_source_object(ctx, source_item)
+        embed = self._build_embed(obj, source_type)
         await ctx.send(embed=embed)
 
     @staticmethod
-    async def _get_source_object(ctx: "commands.Context[Bot]", argument: str) -> tuple[object, _SourceType]:
+    def _get_source_object(ctx: "commands.Context[Bot]", argument: str) -> tuple[object, _SourceType]:
         """Convert argument into the source object and source type."""
-        if argument.lower() == "help":
+        if argument.lower() == "help" and ctx.bot.help_command:
             return ctx.bot.help_command, _SourceType.help_command
 
         cog = ctx.bot.get_cog(argument)
         if cog:
-            if inspect.getmodule(cog).__name__.startswith("pydis_core.exts"):
+            module = inspect.getmodule(cog)
+            if module and module.__name__.startswith("pydis_core.exts"):
                 return cog, _SourceType.core_cog
             return cog, _SourceType.cog
 
@@ -118,7 +123,7 @@ class SourceCode(commands.Cog, description="Displays information about the bot's
 
         Raise BadArgument if `source_item` is a dynamically-created object (e.g. via internal eval).
         """
-        if source_type == _SourceType.text_command or source_type == _SourceType.core_command:
+        if source_type in (_SourceType.text_command, _SourceType.core_command):
             source_item = inspect.unwrap(source_item.callback)
             src = source_item.__code__
             filename = src.co_filename
@@ -144,22 +149,21 @@ class SourceCode(commands.Cog, description="Displays information about the bot's
             lines_extension = ""
 
         if not first_line_no:
-            file_location = Path(filename)
-        elif source_type == _SourceType.core_command:
-            package_location = metadata.distribution("pydis_core").locate_file("") / "pydis_core"
-            internal_location = Path(filename).relative_to(package_location).as_posix()
+            file_location = Path(filename).as_posix()
+        elif source_type in (_SourceType.core_command, _SourceType.core_cog):
+            package_location = Path(__file__).resolve().parents[1]
+            internal_location = Path(filename).resolve().relative_to(package_location).as_posix()
             file_location = "pydis_core/" + internal_location
-        elif source_type == _SourceType.core_cog:
-            package_location = metadata.distribution("pydis_core").locate_file("") / "pydis_core" / "exts"
-            internal_location = Path(filename).relative_to(package_location).as_posix()
-            file_location = "pydis_core/exts/" + internal_location
         else:
-            # Handle tag file location differently than others to avoid errors in some cases
-            file_location = Path(filename).relative_to(Path.cwd()).as_posix()
+            try:
+                file_location = Path(filename).resolve().relative_to(Path.cwd().resolve()).as_posix()
+            except ValueError as e:
+                raise commands.BadArgument("Cannot get source for an object outside the project directory.") from e
 
-        repo = self.github_repo if source_type != _SourceType.core_command else BOT_CORE_REPO
+        is_core = source_type in (_SourceType.core_command, _SourceType.core_cog)
+        repo = BOT_CORE_REPO if is_core else self.github_repo
 
-        if source_type == _SourceType.core_command or source_type == _SourceType.core_cog:
+        if is_core:
             version = f"v{metadata.version('pydis_core')}"
         elif sha := os.getenv("GITHUB_SHA"):
             version = sha
@@ -170,13 +174,13 @@ class SourceCode(commands.Cog, description="Displays information about the bot's
 
         return url, file_location, first_line_no or None
 
-    async def _build_embed(self, source_object: object, source_type: _SourceType) -> Embed | None:
+    def _build_embed(self, source_object: object, source_type: _SourceType) -> Embed:
         """Build embed based on source object."""
         url, location, first_line = self._get_source_link(source_object, source_type)
 
         if source_type == _SourceType.help_command:
             title = "Help Command"
-            description = source_object.__doc__.splitlines()[1]
+            description = inspect.cleandoc(source_object.__doc__).splitlines()[0] if source_object.__doc__ else ""
         elif source_type == _SourceType.text_command:
             description = source_object.short_doc
             title = f"Command: {source_object.qualified_name}"
@@ -185,19 +189,19 @@ class SourceCode(commands.Cog, description="Displays information about the bot's
             title = f"Core Command: {source_object.qualified_name}"
         elif source_type == _SourceType.core_cog:
             title = f"Core Cog: {source_object.qualified_name}"
-            description = source_object.description.splitlines()[0]
+            description = source_object.description.splitlines()[0] if source_object.description else ""
         elif source_type == _SourceType.tag:
             title = f"Tag: {source_object}"
             description = ""
         else:
             title = f"Cog: {source_object.qualified_name}"
-            description = source_object.description.splitlines()[0]
+            description = source_object.description.splitlines()[0] if source_object.description else ""
 
         embed = Embed(title=title, description=description)
         embed.add_field(name="Source Code", value=f"[Go to GitHub]({url})")
         line_text = f":{first_line}" if first_line else ""
 
-        if source_type == _SourceType.core_cog or source_type == _SourceType.core_command:
+        if source_type in (_SourceType.core_cog, _SourceType.core_command):
             project_name = "pydis_core"
         else:
             project_name = self.bot.user.name
