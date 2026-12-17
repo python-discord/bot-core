@@ -40,8 +40,8 @@ class ISODateTime(Converter):
         """
         try:
             dt = dateutil.parser.isoparse(datetime_string)
-        except ValueError:
-            raise BadArgument(f"`{datetime_string}` is not a valid ISO-8601 datetime string")
+        except ValueError as e:
+            raise BadArgument(f"`{datetime_string}` is not a valid ISO-8601 datetime string") from e
 
         if dt.tzinfo:
             dt = dt.astimezone(UTC)
