@@ -1,0 +1,27 @@
+name: Set up Python environment
+description: Install uv and set up Python and project dependencies.
+
+inputs:
+  python-version:
+    description: "Python version to use (defaults to pyproject.toml)"
+    required: false
+    default: ""
+  install-args:
+    description: "Arguments passed to uv sync"
+    required: false
+    default: "--all-groups"
+
+runs:
+  using: composite
+  steps:
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        enable-cache: true
+        cache-dependency-glob: "uv.lock"
+        python-version: ${{ inputs.python-version }}
+        activate-environment: true
+
+    - name: Install dependencies
+      shell: bash
+      run: uv sync --locked ${{ inputs.install-args }}
