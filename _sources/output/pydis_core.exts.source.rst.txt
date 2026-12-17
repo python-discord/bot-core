@@ -1,0 +1,7 @@
+source
+==============================
+
+.. automodule:: pydis_core.exts.source
+   :members:
+   :show-inheritance:
+   :special-members:

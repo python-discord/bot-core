@@ -5,3 +5,11 @@ Exts
    :members:
    :show-inheritance:
    :special-members:
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 4
+
+   pydis_core.exts.source
