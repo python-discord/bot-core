@@ -1,0 +1,6 @@
+[build]
+command = "python -m pip install httpx2==2.18.1 && python docs/netlify_build.py"
+publish = "build"
+
+[build.environment]
+PYTHON_VERSION = "3.13"
